@@ -9,6 +9,16 @@ PyPI: <https://pypi.org/project/polish-inflection/>
 
 ## [Nieopublikowane]
 
+### Dodano
+- **`rodzaj_frazy`**: rodzaj gramatyczny nazwy wielowyrazowej, do uzgadniania
+  czasownika: `rodzaj_frazy("poziom wydawcy")` → `"m"`. Nieznana → `default`.
+
+### Poprawiono
+- **`odmien_fraze`: przydawka przy osobach na „-a”.** „kolejny wydawca" → biernik
+  `"kolejnego wydawcę"` (było `"kolejny wydawcę"`).
+- **`odmien_fraze`: „redaktor", „dyrektor" bez kontekstu są męskie**, nie żeńskie
+  nieodmienne: „kolejny redaktor" → `"kolejnego redaktora"`.
+
 ## [0.7.4] — 2026-12-22
 
 ### Poprawiono

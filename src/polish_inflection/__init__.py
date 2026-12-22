@@ -32,7 +32,7 @@ from .core import (
     podaj,
 )
 from .errors import Analiza, BrakOdmiany
-from .fraza import odmien_fraze
+from .fraza import odmien_fraze, rodzaj_frazy
 from .przymiotnik import odmien_przymiotnik, podaj_przymiotnik
 from .pytania import (
     kogo_co,
@@ -59,6 +59,7 @@ __all__ = [
     "podaj_przymiotnik",
     # odmiana wielowyrazowych nazw własnych
     "odmien_fraze",
+    "rodzaj_frazy",
     # funkcje pytaniowe (kanoniczne; pełne aliasy w polish_inflection.pytania)
     "kogo_czego",
     "komu_czemu",
