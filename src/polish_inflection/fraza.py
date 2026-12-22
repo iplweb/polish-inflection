@@ -34,6 +34,17 @@ _MARKERY = {"im.", "imienia", "im", "pw.", "p.w.", "pw"}
 _SPOJNIKI = {"i", "oraz"}
 
 
+def _proby(token: str, proper: bool):
+    """Warianty wielkości liter przy szukaniu głowy, w kolejności sprawdzania.
+
+    Wyraz pospolity PRZED nazwą własną: „Rodzaj”, „Organ”, „Danych” to także
+    nazwiska, więc bez tego „Rodzaj autora” dawał w bierniku „Rodzaja autora”.
+    """
+    if not proper:
+        return (token,)
+    return (token.lower(), token, token.capitalize())
+
+
 def _analizy(token: str, proper: bool = True):
     """Analizy ``podaj`` dla tokenu.
 
@@ -58,8 +69,7 @@ def _mianownikowa(token: str, proper: bool = True):
     pierwszym niepustym (jak ``_analizy``): inaczej nazwisko-homograf „Klinik"
     (acc/gen dla „Klinika") przesłaniałby pospolite „klinika" (nom) i „Klinika"
     nie byłaby kandydatem na głowę."""
-    proby = (token, token.lower(), token.capitalize()) if proper else (token,)
-    for w in proby:
+    for w in _proby(token, proper):
         for a in podaj(w):
             if a.przypadek == MIANOWNIK:
                 return a
@@ -73,8 +83,7 @@ def _mianownikowa_w_liczbie(token: str, liczba: str, proper: bool = True):
     bywa homografem mianownika l.MNOGIEJ („matematyki" = nom pl od „matematyka"),
     a głowa to mianownik w liczbie frazy (zwykle l.poj.: „Klinika", „Zakład"). Bez
     filtra liczby dopełnienia byłyby brane za głowy i re-odmieniane."""
-    proby = (token, token.lower(), token.capitalize()) if proper else (token,)
-    for w in proby:
+    for w in _proby(token, proper):
         for a in podaj(w):
             if a.przypadek == MIANOWNIK and a.liczba == liczba:
                 return a
@@ -125,10 +134,27 @@ def _zachowaj_wielkosc(wzor: str, forma: str) -> str:
     return forma
 
 
+def _jest_dopelnieniem(token: str) -> bool:
+    """Czy token pisany małą literą to dopełnienie („Mapowanie *pola*”, „Źródło
+    *danych*”), a nie głowa? Tak, gdy jako wyraz pospolity ma dopełniacz, a nie ma
+    mianownika l.poj. — mianownik l.mn. („pola”) albo nazwisko („Danych”) to homograf.
+    """
+    if token != token.lower():
+        return False
+    analizy = podaj(token)
+    return any(a.przypadek == DOPEŁNIACZ for a in analizy) and not any(
+        a.przypadek == MIANOWNIK and a.liczba == POJEDYNCZA for a in analizy
+    )
+
+
 def _wybierz_glowe(tokeny, proper: bool = True):
     """(indeks, analiza) głowy. Preferuj kandydata NIE będącego leksykalnie
     przymiotnikiem (żeby „Polski Instytut" wziął Instytut, nie Polski)."""
-    kandydaci = [(i, a) for i, t in enumerate(tokeny) if (a := _mianownikowa(t, proper))]
+    kandydaci = [
+        (i, a)
+        for i, t in enumerate(tokeny)
+        if (a := _mianownikowa(t, proper)) and not (i > 0 and _jest_dopelnieniem(t))
+    ]
     if not kandydaci:
         return None, None
     for i, a in kandydaci:
@@ -232,6 +258,8 @@ def _odmien(tokeny, sufiksy, przypadek: str, liczba: str, proper: bool):
         if low in _SPOJNIKI:
             i += 1  # spójnik koordynujący — zostaw, szukaj kolejnej głowy/przydawki
             continue
+        if _jest_dopelnieniem(tok):
+            break  # „Źródło danych”: nie bierz nazwiska „Danych” za drugą głowę
         # Głowa skoordynowana (rzeczownik w MIANOWNIKU w liczbie frazy) sprawdzana
         # PRZED zamrożeniem: mianownik wygrywa nad homograficznym czytaniem dopełniacza
         # (nazwisko „Klinik" dla „Klinika"). Filtr liczby odcina dopełnienia będące

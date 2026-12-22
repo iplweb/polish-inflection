@@ -41,6 +41,21 @@ def _rozwiaz_brak(wyraz, default):
     return default
 
 
+# Wyrazy, które w SGJP mają dwa czytania męskie — rzecz (m3) i osoba/zwierzę
+# (m1/m2) — a w zwykłym tekście znaczą RZECZ: „dodaj typ”, nie „dodaj typa”.
+# Słownik nie podaje, które czytanie jest częstsze, a ogólnej reguły nie ma
+# („promotor”, „organizator”, „członek” to na odwrót osoby), stąd jawna lista.
+_ZWYKLE_RZECZ = frozenset(
+    """
+    agregat aparat asfalt beton biurowiec blog but charakterek czasownik desktop
+    dół dzwon e-mail ekspres ideał kabel kalkulator katar kodek kwadrans laptop
+    licencjat link magistrat mail mejl metal metr minus model negatyw netbook
+    notebook odpowiednik oryginał palmtop plus post powód smartfon sport starter
+    stoper talent teleskop tort typ tysiąc unikat uskok
+    """.split()
+)
+
+
 # Leniwie ładowane, mmapowane indeksy. Cache modułowy.
 _odmien_trie = None
 _podaj_trie = None
@@ -116,6 +131,14 @@ def _forma_o_rodzaju(formy, wyraz, przypadek, liczba, rodzaj):
     return None
 
 
+def _forma_rzeczowa(formy, wyraz, przypadek, liczba):
+    """Forma ze slotu o rodzaju męskorzeczowym (m3). ``None`` gdy brak."""
+    for forma in formy:
+        if (wyraz, przypadek, liczba, "m3") in _rekordy_podaj(forma):
+            return forma
+    return None
+
+
 def odmien(wyraz: str, przypadek: str, liczba: str = POJEDYNCZA, *, rodzaj=None, default=RAISES):
     """Zwróć główną formę ``wyraz`` w danym przypadku i liczbie.
 
@@ -127,7 +150,9 @@ def odmien(wyraz: str, przypadek: str, liczba: str = POJEDYNCZA, *, rodzaj=None,
     Bez ``rodzaj`` główna forma: przy homografii/oboczności preferujemy formę
     **odmienioną** (różną od lematu ``wyraz``) nad tożsamościową — dla homografu
     rodzajów (np. ``profesor`` = męski odmienny + żeński nieodmienny) dostajemy
-    ``profesora``/``profesorów``, a nie nieodmienne ``profesor``. Wśród kandydatów
+    ``profesora``/``profesorów``, a nie nieodmienne ``profesor``. Wyjątek: wyrazy,
+    które zwykle znaczą rzecz (``typ``, ``link``, ``odpowiednik``…), odmieniamy jak
+    rzecz — biernik ``typ``, nie ``typa``. Wśród kandydatów
     wybór jest deterministyczny (sortowanie bajtowe).
 
     Zachowanie przy braku formy (słowo spoza słownika, nieistniejąca liczba, lub
@@ -150,6 +175,10 @@ def odmien(wyraz: str, przypadek: str, liczba: str = POJEDYNCZA, *, rodzaj=None,
     formy = _formy(wyraz, przypadek, liczba)
     if formy:
         if rodzaj is None:
+            if wyraz in _ZWYKLE_RZECZ:
+                rzeczowa = _forma_rzeczowa(formy, wyraz, przypadek, liczba)
+                if rzeczowa is not None:
+                    return rzeczowa
             odmienione = [f for f in formy if f != wyraz]
             return (odmienione or formy)[0]
         wybor = _forma_o_rodzaju(formy, wyraz, przypadek, liczba, rodzaj)
