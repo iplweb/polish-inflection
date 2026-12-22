@@ -9,6 +9,8 @@ PyPI: <https://pypi.org/project/polish-inflection/>
 
 ## [Nieopublikowane]
 
+## [0.7.5] — 2026-12-22
+
 ### Dodano
 - **`rodzaj_frazy`**: rodzaj gramatyczny nazwy wielowyrazowej, do uzgadniania
   czasownika: `rodzaj_frazy("poziom wydawcy")` → `"m"`. Nieznana → `default`.
