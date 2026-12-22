@@ -21,11 +21,12 @@ from .const import (
     MĘSKI,
     POJEDYNCZA,
     TEN_SAM_WYRAZ,
+    ŻEŃSKI,
 )
 from .core import _rozwiaz_brak, odmien, podaj
 from .przymiotnik import odmien_przymiotnik, podaj_przymiotnik
 
-__all__ = ["odmien_fraze"]
+__all__ = ["odmien_fraze", "rodzaj_frazy"]
 
 # Markery rozpoczynające zamrożony ogon (patronat, wezwanie).
 _MARKERY = {"im.", "imienia", "im", "pw.", "p.w.", "pw"}
@@ -72,8 +73,25 @@ def _mianownikowa(token: str, proper: bool = True):
     for w in _proby(token, proper):
         for a in podaj(w):
             if a.przypadek == MIANOWNIK:
-                return a
+                return _meski_zamiast_nieodmiennego(a)
     return None
+
+
+def _meski_zamiast_nieodmiennego(analiza):
+    """„Redaktor”, „dyrektor” mają w SGJP też czytanie żeńskie, nieodmienne („pani
+    redaktor”). Nazwa bez kontekstu jest męska: „nowy redaktor”, nie „nowa redaktor”.
+    Wyrazy na „-a” (klinika, sędzia) zostają przy swojej pierwszej analizie."""
+    if analiza.rodzaj != ŻEŃSKI or analiza.lemat.endswith("a"):
+        return analiza
+    for a in podaj(analiza.lemat):
+        if (a.lemat, a.przypadek, a.liczba, a.rodzaj) == (
+            analiza.lemat,
+            MIANOWNIK,
+            POJEDYNCZA,
+            MĘSKI,
+        ):
+            return a
+    return analiza
 
 
 def _mianownikowa_w_liczbie(token: str, liczba: str, proper: bool = True):
@@ -174,6 +192,8 @@ def _rodzaj_zgody(lemat: str, rodzaj: str) -> str:
     """
     if rodzaj != MĘSKI:
         return rodzaj
+    if lemat.endswith("a"):
+        return "m2"  # wydawca, poeta: osoby, choć biernik „wydawcę” ≠ dopełniacz „wydawcy”
     biernik = odmien(lemat, BIERNIK, POJEDYNCZA, default=None)
     if biernik is not None and biernik == odmien(lemat, DOPEŁNIACZ, POJEDYNCZA, default=None):
         return "m2"  # żywotny
@@ -220,6 +240,32 @@ def odmien_fraze(fraza: str, przypadek: str, liczba: str = POJEDYNCZA, *, defaul
     if wynik is None:
         return _rozwiaz_brak(fraza, default)
     return wynik
+
+
+def rodzaj_frazy(fraza: str, *, default=None):
+    """Rodzaj gramatyczny frazy, czyli jej głowy: ``MĘSKI``/``ŻEŃSKI``/``NIJAKI``.
+
+    Do uzgadniania czasownika i imiesłowu z nazwą: „wydawca został dodany”,
+    „jednostka została dodana”. Gdy głowy nie ma w słowniku albo stoi w liczbie
+    mnogiej („Dane”), zwraca ``default``.
+
+    >>> rodzaj_frazy("poziom wydawcy")
+    'm'
+    >>> rodzaj_frazy("Dyscyplina naukowa")
+    'f'
+    >>> rodzaj_frazy("źródło danych")
+    'n'
+    """
+    tokeny = [t.rstrip(",;") for t in fraza.split()]
+    # Kolejność trybów jak w ``odmien_fraze``.
+    for proper in (False, True) if fraza == fraza.lower() else (True,):
+        indeks, glowa = _wybierz_glowe(tokeny, proper)
+        if glowa is None:
+            continue
+        if glowa.liczba != POJEDYNCZA:
+            glowa = _mianownikowa_w_liczbie(tokeny[indeks], POJEDYNCZA, proper)
+        return default if glowa is None else glowa.rodzaj
+    return default
 
 
 def _odmien(tokeny, sufiksy, przypadek: str, liczba: str, proper: bool):
