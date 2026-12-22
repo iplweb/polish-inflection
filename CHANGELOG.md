@@ -9,6 +9,18 @@ PyPI: <https://pypi.org/project/polish-inflection/>
 
 ## [Nieopublikowane]
 
+## [0.7.4] — 2026-12-22
+
+### Poprawiono
+- **Biernik rzeczy, nie osoby.** Wyrazy, które w SGJP mają czytanie rzeczowe
+  i osobowe, a zwykle znaczą rzecz („typ", „link", „odpowiednik", „metr"…),
+  odmieniają się jak rzecz: `odmien("typ", BIERNIK)` → `"typ"` (było `"typa"`),
+  `odmien("typ", DOPEŁNIACZ)` → `"typu"`. „Promotor", „członek" itp. bez zmian.
+- **`odmien_fraze`: nazwisko nie wygrywa z wyrazem pospolitym.** „Rodzaj autora" →
+  biernik `"Rodzaj autora"` (było `"Rodzaja autora"`), „Źródło danych" bez „Danycha".
+- **`odmien_fraze`: dopełnienie nie zostaje głową**, gdy głowy nie ma w słowniku:
+  „Mapowanie pola" zostaje bez zmian (było „Mapowanie pole").
+
 ## [0.7.3] — 2026-07-03
 
 ### Dodano
@@ -220,7 +232,8 @@ PyPI: <https://pypi.org/project/polish-inflection/>
 - Pipeline BUILD (`polish-inflection-build build` / `refresh-sgjp`), CI
   (Python 3.9–3.13), pre-commit, README PL→EN, licencje (kod BSD-2 + dane SGJP).
 
-[Nieopublikowane]: https://github.com/iplweb/polish-inflection/compare/v0.7.3...HEAD
+[Nieopublikowane]: https://github.com/iplweb/polish-inflection/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/iplweb/polish-inflection/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/iplweb/polish-inflection/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/iplweb/polish-inflection/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/iplweb/polish-inflection/compare/v0.7.0...v0.7.1
